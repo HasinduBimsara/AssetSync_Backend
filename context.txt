@@ -63,6 +63,21 @@ The initial backend foundation has been built with the following components unde
      * If validation succeeds, subtracts the requested quantity from the resource, updates the resource, sets the request status to `"ALLOCATED"`, saves the request, and returns `200 OK`.
      * If validation fails (insufficient inventory), sets the request status to `"CONFLICT"`, saves the booking request log, and returns `409 Conflict` with an error message: `"Insufficient inventory. Requested: X, Available: Y"`.
 
+7. **Alternative Suggestion Engine & Conflict Resolution (Feature 4):**
+   * **Custom Response Object (`ConflictResponse.java` in `model` package):**
+     * Represents the structured `409 Conflict` payload.
+     * Fields: `message` (String), `alternativeResources` (List of Resource), and `alternativeTimes` (List of String).
+   * **Allocation Overlap Checks (`AllocationRepository.java` in `repository` package):**
+     * Extends `JpaRepository<BookingRequest, Long>`.
+     * Declares `@Query` to count booking overlaps (`countOverlaps`) for a given resource and time slot.
+   * **Logic Service (`ConflictResolutionService.java` in `service` package):**
+     * Provides helper logic to search and return up to 3 non-conflicting alternate locations or available equipment models.
+   * **Location Real-time booking (`LocationController.java` in `controller` package):**
+     * Exposes `POST /api/locations/book`.
+     * Resolves booking requests for locations, checks scheduling conflicts, and returns `409 Conflict` with `ConflictResponse` containing suggested rooms.
+   * **Equipment booking updates (`EquipmentController.java` in `controller` package):**
+     * Now returns a structured `ConflictResponse` on booking conflict with alternative equipment suggestions.
+
 ---
 
 ## Developer Guidelines
